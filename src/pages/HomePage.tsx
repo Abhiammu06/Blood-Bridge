@@ -1,20 +1,39 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Heart, Droplet, Users, Activity, Search } from "lucide-react";
+import { Heart, Droplet, Users, Activity, Search, LogIn, LogOut, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getStatistics } from "@/db/api";
+import { supabase } from "@/db/supabase";
+import { useToast } from "@/hooks/use-toast";
 
 export default function HomePage() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [stats, setStats] = useState({
     totalDonors: 0,
     totalRequests: 0,
     activeRequests: 0,
   });
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
     loadStatistics();
+    checkUser();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    setUser(user);
+  };
 
   const loadStatistics = async () => {
     try {
@@ -25,8 +44,49 @@ export default function HomePage() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      toast({
+        title: "Logged Out",
+        description: "You have been logged out successfully.",
+      });
+      navigate("/");
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to log out. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <div className="absolute top-4 right-4 z-10 flex gap-2">
+        {user ? (
+          <>
+            <Button variant="outline" className="bg-primary-foreground text-primary" asChild>
+              <Link to="/admin">
+                <User className="mr-2 h-4 w-4" />
+                Dashboard
+              </Link>
+            </Button>
+            <Button variant="outline" className="bg-primary-foreground text-primary" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" className="bg-primary-foreground text-primary" asChild>
+            <Link to="/login">
+              <LogIn className="mr-2 h-4 w-4" />
+              Login
+            </Link>
+          </Button>
+        )}
+      </div>
+
       <div className="relative bg-primary text-primary-foreground py-20 xl:py-32">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">

@@ -4,6 +4,7 @@ import PatientRequestPage from './pages/PatientRequestPage';
 import MatchingResultsPage from './pages/MatchingResultsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import BloodAvailabilityPage from './pages/BloodAvailabilityPage';
+import Login from './pages/Login';
 import type { ReactNode } from 'react';
 
 interface RouteConfig {
@@ -19,6 +20,12 @@ const routes: RouteConfig[] = [
     path: '/',
     element: <HomePage />,
     visible: true
+  },
+  {
+    name: 'Login',
+    path: '/login',
+    element: <Login />,
+    visible: false
   },
   {
     name: 'Register as Donor',
