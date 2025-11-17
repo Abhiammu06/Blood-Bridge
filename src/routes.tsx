@@ -1,4 +1,8 @@
-import SamplePage from './pages/SamplePage';
+import HomePage from './pages/HomePage';
+import DonorRegistrationPage from './pages/DonorRegistrationPage';
+import PatientRequestPage from './pages/PatientRequestPage';
+import MatchingResultsPage from './pages/MatchingResultsPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import type { ReactNode } from 'react';
 
 interface RouteConfig {
@@ -10,9 +14,34 @@ interface RouteConfig {
 
 const routes: RouteConfig[] = [
   {
-    name: 'Sample Page',
+    name: 'Home',
     path: '/',
-    element: <SamplePage />
+    element: <HomePage />,
+    visible: true
+  },
+  {
+    name: 'Register as Donor',
+    path: '/register-donor',
+    element: <DonorRegistrationPage />,
+    visible: false
+  },
+  {
+    name: 'Request Blood',
+    path: '/request-blood',
+    element: <PatientRequestPage />,
+    visible: false
+  },
+  {
+    name: 'Matching Results',
+    path: '/matching-results',
+    element: <MatchingResultsPage />,
+    visible: false
+  },
+  {
+    name: 'Admin Dashboard',
+    path: '/admin',
+    element: <AdminDashboardPage />,
+    visible: false
   }
 ];
 
