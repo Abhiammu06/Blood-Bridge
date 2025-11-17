@@ -16,7 +16,9 @@ import type {
   DonorVerification,
   SmsAlert,
   NearbyDonor,
-  GPSCoordinates
+  GPSCoordinates,
+  SMSNotification,
+  NotificationPreferences
 } from "@/types/types";
 
 const BLOOD_COMPATIBILITY: Record<string, string[]> = {
@@ -570,5 +572,211 @@ export async function sendEmergencyAlerts(
   );
 
   await Promise.all(alertPromises);
+}
+
+// SMS Notification Functions
+
+export async function sendOTPToPhone(phone: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithOtp({
+    phone: phone,
+  });
+
+  if (error) throw error;
+}
+
+export async function verifyPhoneOTP(phone: string, otp: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: phone,
+    token: otp,
+    type: 'sms',
+  });
+
+  if (error) {
+    console.error('OTP verification error:', error);
+    return false;
+  }
+
+  return !!data.session;
+}
+
+export async function updateDonorVerification(
+  donorId: string,
+  updates: {
+    is_phone_verified?: boolean;
+    is_aadhar_verified?: boolean;
+    aadhar_number?: string;
+  }
+): Promise<void> {
+  const updateData: Record<string, unknown> = { ...updates };
+  
+  if (updates.is_phone_verified || updates.is_aadhar_verified) {
+    updateData.verification_date = new Date().toISOString();
+  }
+
+  const { error } = await supabase
+    .from('donors')
+    .update(updateData)
+    .eq('id', donorId);
+
+  if (error) throw error;
+}
+
+export async function getSMSNotifications(
+  recipientId: string,
+  recipientType: string
+): Promise<SMSNotification[]> {
+  const { data, error } = await supabase
+    .from('sms_notifications')
+    .select('*')
+    .eq('recipient_id', recipientId)
+    .eq('recipient_type', recipientType)
+    .order('sent_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getNotificationPreferences(
+  userId: string,
+  userType: string
+): Promise<NotificationPreferences | null> {
+  const { data, error } = await supabase
+    .from('notification_preferences')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('user_type', userType)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function updateNotificationPreferences(
+  userId: string,
+  userType: string,
+  preferences: Partial<NotificationPreferences>
+): Promise<void> {
+  const { error } = await supabase.rpc('update_notification_preferences', {
+    p_user_id: userId,
+    p_user_type: userType,
+    p_sms_enabled: preferences.sms_enabled ?? null,
+    p_email_enabled: preferences.email_enabled ?? null,
+    p_emergency_alerts: preferences.emergency_alerts ?? null,
+    p_match_notifications: preferences.match_notifications ?? null,
+    p_status_updates: preferences.status_updates ?? null,
+    p_reminders: preferences.reminders ?? null,
+  });
+
+  if (error) throw error;
+}
+
+export async function sendEmergencySMSAlerts(
+  emergencyId: string,
+  bloodType: string,
+  hospitalName: string,
+  unitsNeeded: number,
+  timeWindow: number,
+  latitude: number,
+  longitude: number,
+  radiusKm: number = 50
+): Promise<{ donor_id: string; phone_number: string; distance_km: number }[]> {
+  const { data, error } = await supabase.rpc('send_emergency_sms_alerts', {
+    p_emergency_id: emergencyId,
+    p_blood_type: bloodType,
+    p_hospital_name: hospitalName,
+    p_units_needed: unitsNeeded,
+    p_time_window: timeWindow,
+    p_latitude: latitude,
+    p_longitude: longitude,
+    p_radius_km: radiusKm,
+  });
+
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function sendDonorMatchNotification(
+  patientRequestId: string,
+  patientPhone: string,
+  donorCount: number
+): Promise<string> {
+  const { data, error } = await supabase.rpc('send_donor_match_notification', {
+    p_patient_request_id: patientRequestId,
+    p_patient_phone: patientPhone,
+    p_donor_count: donorCount,
+  });
+
+  if (error) throw error;
+  return data;
+}
+
+export async function sendStatusUpdateNotification(
+  requestId: string,
+  phone: string,
+  oldStatus: string,
+  newStatus: string
+): Promise<string> {
+  const { data, error } = await supabase.rpc('send_status_update_notification', {
+    p_request_id: requestId,
+    p_phone: phone,
+    p_old_status: oldStatus,
+    p_new_status: newStatus,
+  });
+
+  if (error) throw error;
+  return data;
+}
+
+export async function createSMSNotification(notification: {
+  recipient_id?: string;
+  recipient_type: string;
+  phone_number: string;
+  message_type: string;
+  message_content: string;
+  metadata?: Record<string, unknown>;
+}): Promise<SMSNotification> {
+  const { data, error } = await supabase
+    .from('sms_notifications')
+    .insert([notification])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getAllSMSNotifications(limit: number = 100): Promise<SMSNotification[]> {
+  const { data, error } = await supabase
+    .from('sms_notifications')
+    .select('*')
+    .order('sent_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateSMSNotificationStatus(
+  notificationId: string,
+  status: string,
+  errorMessage?: string
+): Promise<void> {
+  const updateData: Record<string, unknown> = { status };
+  
+  if (status === 'delivered') {
+    updateData.delivered_at = new Date().toISOString();
+  }
+  
+  if (errorMessage) {
+    updateData.error_message = errorMessage;
+  }
+
+  const { error } = await supabase
+    .from('sms_notifications')
+    .update(updateData)
+    .eq('id', notificationId);
+
+  if (error) throw error;
 }
 

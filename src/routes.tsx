@@ -8,6 +8,8 @@ import EmergencyDashboard from './pages/EmergencyDashboard';
 import HospitalManagement from './pages/HospitalManagement';
 import BloodBankManagement from './pages/BloodBankManagement';
 import HospitalAdminPortal from './pages/HospitalAdminPortal';
+import DonorVerification from './pages/DonorVerification';
+import SMSNotifications from './pages/SMSNotifications';
 import Login from './pages/Login';
 import type { ReactNode } from 'react';
 
@@ -83,6 +85,18 @@ const routes: RouteConfig[] = [
     name: 'Hospital Admin Portal',
     path: '/hospital-admin',
     element: <HospitalAdminPortal />,
+    visible: false
+  },
+  {
+    name: 'Donor Verification',
+    path: '/donor-verification',
+    element: <DonorVerification />,
+    visible: false
+  },
+  {
+    name: 'SMS Notifications',
+    path: '/sms-notifications',
+    element: <SMSNotifications />,
     visible: false
   }
 ];

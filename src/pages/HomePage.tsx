@@ -302,6 +302,12 @@ export default function HomePage() {
             <Button asChild variant="outline" size="lg">
               <Link to="/hospital-admin">Hospital Portal</Link>
             </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/donor-verification">Donor Verification</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/sms-notifications">SMS Notifications</Link>
+            </Button>
           </div>
         </div>
       </div>

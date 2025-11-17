@@ -13,6 +13,11 @@ export interface Donor {
   longitude: number | null;
   is_verified: boolean;
   last_location_update: string | null;
+  aadhar_number: string | null;
+  is_phone_verified: boolean;
+  is_aadhar_verified: boolean;
+  verification_date: string | null;
+  sms_notifications_enabled: boolean;
   created_at: string;
 }
 
@@ -199,4 +204,44 @@ export interface NearbyDonor {
 export interface GPSCoordinates {
   latitude: number;
   longitude: number;
+}
+
+export interface SMSNotification {
+  id: string;
+  recipient_id: string | null;
+  recipient_type: string;
+  phone_number: string;
+  message_type: string;
+  message_content: string;
+  status: string;
+  sent_at: string;
+  delivered_at: string | null;
+  error_message: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface NotificationPreferences {
+  id: string;
+  user_id: string;
+  user_type: string;
+  sms_enabled: boolean;
+  email_enabled: boolean;
+  emergency_alerts: boolean;
+  match_notifications: boolean;
+  status_updates: boolean;
+  reminders: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OTPVerificationRequest {
+  phone: string;
+  otp: string;
+}
+
+export interface DonorVerificationStatus {
+  is_phone_verified: boolean;
+  is_aadhar_verified: boolean;
+  verification_date: string | null;
 }
