@@ -289,12 +289,18 @@ export default function HomePage() {
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
             Blood Bridge is dedicated to connecting blood donors with patients in need, making the process of finding compatible blood donors quick, efficient, and accessible to everyone. Every donation saves lives.
           </p>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-4 justify-center">
             <Button asChild variant="outline" size="lg">
-              <Link to="/admin">View Admin Dashboard</Link>
+              <Link to="/admin">Admin Dashboard</Link>
             </Button>
             <Button asChild variant="outline" size="lg">
               <Link to="/hospitals">Manage Hospitals</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/blood-banks">Blood Banks</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/hospital-admin">Hospital Portal</Link>
             </Button>
           </div>
         </div>

@@ -6,6 +6,8 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import BloodAvailabilityPage from './pages/BloodAvailabilityPage';
 import EmergencyDashboard from './pages/EmergencyDashboard';
 import HospitalManagement from './pages/HospitalManagement';
+import BloodBankManagement from './pages/BloodBankManagement';
+import HospitalAdminPortal from './pages/HospitalAdminPortal';
 import Login from './pages/Login';
 import type { ReactNode } from 'react';
 
@@ -69,6 +71,18 @@ const routes: RouteConfig[] = [
     name: 'Hospital Management',
     path: '/hospitals',
     element: <HospitalManagement />,
+    visible: false
+  },
+  {
+    name: 'Blood Bank Management',
+    path: '/blood-banks',
+    element: <BloodBankManagement />,
+    visible: false
+  },
+  {
+    name: 'Hospital Admin Portal',
+    path: '/hospital-admin',
+    element: <HospitalAdminPortal />,
     visible: false
   }
 ];
