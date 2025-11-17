@@ -7,8 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { getBloodAvailabilityByLocation } from "@/db/api";
-import type { BloodAvailability } from "@/db/api";
-import type { Donor } from "@/types/types";
+import type { BloodAvailability, Donor } from "@/types/types";
 import { ArrowLeft, Search, Droplet, MapPin, Phone, Mail, Users } from "lucide-react";
 
 export default function BloodAvailabilityPage() {

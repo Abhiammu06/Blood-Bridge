@@ -58,3 +58,10 @@ export interface PatientRequestFormData {
 export interface MatchedDonor extends Donor {
   match_score: number;
 }
+
+export interface BloodAvailability {
+  blood_type: string;
+  available_donors: number;
+  locations: string[];
+  donors: Donor[];
+}

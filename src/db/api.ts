@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Donor, PatientRequest, DonorFormData, PatientRequestFormData, MatchedDonor } from "@/types/types";
+import type { Donor, PatientRequest, DonorFormData, PatientRequestFormData, MatchedDonor, BloodAvailability } from "@/types/types";
 
 const BLOOD_COMPATIBILITY: Record<string, string[]> = {
   "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
@@ -156,13 +156,6 @@ export async function getStatistics(): Promise<{ totalDonors: number; totalReque
     totalRequests: requestsResult.count || 0,
     activeRequests: activeRequestsResult.count || 0,
   };
-}
-
-export interface BloodAvailability {
-  blood_type: string;
-  available_donors: number;
-  locations: string[];
-  donors: Donor[];
 }
 
 export async function getBloodAvailabilityByLocation(searchLocation?: string): Promise<BloodAvailability[]> {
