@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,15 +6,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { createPatientRequest } from "@/db/api";
-import { ArrowLeft, Heart } from "lucide-react";
+import { createPatientRequest, getCurrentUserLocation } from "@/db/api";
+import { ArrowLeft, Heart, MapPin, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function PatientRequestPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [gpsCoordinates, setGpsCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
 
   const [formData, setFormData] = useState({
     patient_name: "",
@@ -24,7 +28,37 @@ export default function PatientRequestPage() {
     hospital_location: "",
     units_needed: "",
     additional_notes: "",
+    is_emergency: false,
   });
+
+  useEffect(() => {
+    captureGPSLocation();
+  }, []);
+
+  const captureGPSLocation = async () => {
+    setGpsStatus('loading');
+    try {
+      const location = await getCurrentUserLocation();
+      if (location) {
+        setGpsCoordinates(location);
+        setGpsStatus('success');
+        toast({
+          title: "Location Captured",
+          description: "Your GPS location has been recorded for better donor matching.",
+        });
+      } else {
+        setGpsStatus('error');
+        toast({
+          title: "Location Access Denied",
+          description: "Please enable location access for nearby donor matching.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      setGpsStatus('error');
+      console.error("GPS capture error:", error);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,11 +88,15 @@ export default function PatientRequestPage() {
       const request = await createPatientRequest({
         ...formData,
         units_needed: units,
+        latitude: gpsCoordinates?.latitude,
+        longitude: gpsCoordinates?.longitude,
       });
 
       toast({
         title: "Request Submitted",
-        description: "Your blood request has been submitted successfully.",
+        description: formData.is_emergency 
+          ? "Emergency request submitted! Nearby donors will be notified."
+          : "Your blood request has been submitted successfully.",
       });
 
       if (request?.id) {
@@ -89,17 +127,53 @@ export default function PatientRequestPage() {
 
         <Card className="border-2">
           <CardHeader>
-            <div className="flex items-center gap-3 mb-2">
+            <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-lg">
                 <Heart className="w-6 h-6 text-primary" />
               </div>
-              <CardTitle className="text-3xl">Blood Request</CardTitle>
+              <div>
+                <CardTitle className="text-2xl xl:text-3xl">Blood Request</CardTitle>
+                <CardDescription>Submit a request to find blood donors</CardDescription>
+              </div>
             </div>
-            <CardDescription>
-              Submit a blood request and get matched with compatible donors instantly.
-            </CardDescription>
           </CardHeader>
           <CardContent>
+            {gpsStatus === 'loading' && (
+              <Alert className="mb-6 border-primary/50 bg-primary/5">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <AlertDescription className="ml-2">
+                  Capturing your GPS location to find nearby donors...
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {gpsStatus === 'success' && (
+              <Alert className="mb-6 border-green-500/50 bg-green-500/5">
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <AlertDescription className="ml-2">
+                  GPS location captured! We'll prioritize nearby donors for faster response.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {gpsStatus === 'error' && (
+              <Alert className="mb-6 border-orange-500/50 bg-orange-500/5">
+                <AlertCircle className="h-4 w-4 text-orange-500" />
+                <AlertDescription className="ml-2 flex items-center justify-between">
+                  <span>Location access denied. We'll search all available donors.</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={captureGPSLocation}
+                    className="ml-4"
+                  >
+                    <MapPin className="mr-2 h-3 w-3" />
+                    Retry
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -199,9 +273,25 @@ export default function PatientRequestPage() {
                 />
               </div>
 
+              <div className="flex items-center space-x-2 p-4 border-2 border-orange-500/50 bg-orange-500/5 rounded-lg">
+                <Checkbox
+                  id="is_emergency"
+                  checked={formData.is_emergency}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_emergency: checked as boolean })}
+                />
+                <div className="flex-1">
+                  <Label htmlFor="is_emergency" className="text-base font-semibold cursor-pointer">
+                    🚨 This is an emergency request
+                  </Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Emergency requests will notify nearby donors immediately via SMS alerts
+                  </p>
+                </div>
+              </div>
+
               <div className="flex gap-4">
                 <Button type="submit" className="flex-1" size="lg" disabled={isSubmitting}>
-                  {isSubmitting ? "Submitting..." : "Submit Request & Find Donors"}
+                  {isSubmitting ? "Submitting..." : formData.is_emergency ? "Submit Emergency Request" : "Submit Request & Find Donors"}
                 </Button>
                 <Button type="button" variant="outline" size="lg" onClick={() => navigate("/")}>
                   Cancel

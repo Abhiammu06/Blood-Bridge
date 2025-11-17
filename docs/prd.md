@@ -179,10 +179,8 @@ A comprehensive web and mobile platform designed to connect blood donors with pa
 - Monitor matching activities
 - Emergency request monitoring with real-time alerts
 - Hospital management and verification
-- Blood bank integration status
-- GPS tracking overview map
-- SMS alert logs and delivery status
-- Generate reports and statistics
+- Blood bank integration status\n- GPS tracking overview map
+- SMS alert logs and delivery status\n- Generate reports and statistics
 - Data management tools
 
 ### 2.16 Data Storage
@@ -194,28 +192,28 @@ A comprehensive web and mobile platform designed to connect blood donors with pa
 - GPS location history logs
 - SMS alert records
 - Emergency case archives
-- Secure data management with privacy protection and GDPR compliance
-
-### 2.17 Mobile Application\n- Available for iOS and Android platforms
+- Secure data management with privacy protection and GDPR compliance\n
+### 2.17 Mobile Application
+- Available for iOS and Android platforms
 - All core features accessible on mobile:
   + Donor registration with Aadhar/OTP verification
   + Patient request submission
   + Blood availability checker with GPS integration
   + View matching results
-  + Real-time GPS location sharing
-  + Emergency request button
+  + Real-time GPS location sharing\n  + Emergency request button
   + Push notifications for urgent requests and successful matches
   + SMS alert integration
   + Hospital portal access
 - Background GPS tracking with battery optimization
-- Offline mode for viewing saved data\n- Responsive design optimized for mobile screens
-- Synchronized data with web platform
-
+- Offline mode for viewing saved data
+- Responsive design optimized for mobile screens
+- Synchronized data with web platform\n
 ## 3. Design Style
-\n- Color scheme: Primary red (#E63946) for emergency and blood-related elements, bright orange (#FF6B35) for time-critical alerts, clean white (#FFFFFF) and soft gray (#F1F1F1) for professional medical appearance, green (#06A77D) for verified status indicators
-- Layout: Card-based design with clear visual hierarchy, prominent emergency request button on homepage with pulsing animation, hospital portal section with distinct visual treatment
+
+- Color scheme: Primary red (#E63946) for emergency and blood-related elements, bright orange (#FF6B35) for time-critical alerts, clean white (#FFFFFF) and soft gray (#F1F1F1) for professional medical appearance, green (#06A77D) for verified status indicators\n- Layout: Card-based design with clear visual hierarchy, prominent emergency request button on homepage with pulsing animation, hospital portal section with distinct visual treatment
 - Visual elements: Rounded corners (8px radius) for cards and buttons, subtle shadows for depth, heart and droplet icons throughout, GPS pin icons for location tracking, shield icon for verified donors, clock icon for time-critical cases, hospital cross icon for medical facilities
-- Interactive map: Full-screen map view with clustered markers for donors, color-coded pins (red for emergency, blue for available donors, green for hospitals), real-time location updates\n- Typography: Clean sans-serif fonts with clear readability for medical information, bold red text for emergency alerts\n- Dashboard: Table-based layout with filtering and search functionality, data visualization charts for statistics, separate tabs for emergency monitoring
-- Hospital portal: Professional blue-themed interface (#2B4C7E) with inventory management tables, stock level indicators with color coding (red for low, yellow for medium, green for adequate)
-- Mobile app: Touch-friendly interface with bottom navigation bar, swipe gestures for card browsing, floating emergency button in bottom-right corner, GPS tracking indicator in status bar
+- Interactive map: Full-screen map view with clustered markers for donors, color-coded pins (red for emergency, blue for available donors, green for hospitals), real-time location updates
+- Typography: Clean sans-serif fonts with clear readability for medical information, bold red text for emergency alerts
+- Dashboard: Table-based layout with filtering and search functionality, data visualization charts for statistics, separate tabs for emergency monitoring
+- Hospital portal: Professional blue-themed interface (#2B4C7E) with inventory management tables, stock level indicators with color coding (red for low, yellow for medium, green for adequate)\n- Mobile app: Touch-friendly interface with bottom navigation bar, swipe gestures for card browsing, floating emergency button in bottom-right corner, GPS tracking indicator in status bar
 - SMS alert preview: Toast notifications with red background for emergency alerts, standard notifications for regular updates
