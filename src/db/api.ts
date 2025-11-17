@@ -1,5 +1,23 @@
 import { supabase } from "./supabase";
-import type { Donor, PatientRequest, DonorFormData, PatientRequestFormData, MatchedDonor, BloodAvailability } from "@/types/types";
+import type { 
+  Donor, 
+  PatientRequest, 
+  DonorFormData, 
+  PatientRequestFormData, 
+  MatchedDonor, 
+  BloodAvailability,
+  Hospital,
+  HospitalFormData,
+  BloodBank,
+  BloodBankFormData,
+  BloodInventory,
+  EmergencyRequest,
+  EmergencyRequestFormData,
+  DonorVerification,
+  SmsAlert,
+  NearbyDonor,
+  GPSCoordinates
+} from "@/types/types";
 
 const BLOOD_COMPATIBILITY: Record<string, string[]> = {
   "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
@@ -211,3 +229,346 @@ export async function getBloodAvailabilityByLocation(searchLocation?: string): P
 
   return availability;
 }
+
+export async function getCurrentUserLocation(): Promise<GPSCoordinates | null> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      console.error("Geolocation is not supported by this browser");
+      resolve(null);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      },
+      (error) => {
+        console.error("Error getting location:", error);
+        resolve(null);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  });
+}
+
+export async function createHospital(hospitalData: HospitalFormData): Promise<Hospital | null> {
+  const { data, error } = await supabase
+    .from("hospitals")
+    .insert([hospitalData])
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error creating hospital:", error);
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getAllHospitals(): Promise<Hospital[]> {
+  const { data, error } = await supabase
+    .from("hospitals")
+    .select("*")
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching hospitals:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getHospitalById(hospitalId: string): Promise<Hospital | null> {
+  const { data, error } = await supabase
+    .from("hospitals")
+    .select("*")
+    .eq("id", hospitalId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error fetching hospital:", error);
+    return null;
+  }
+
+  return data;
+}
+
+export async function createBloodBank(bloodBankData: BloodBankFormData): Promise<BloodBank | null> {
+  const { data, error } = await supabase
+    .from("blood_banks")
+    .insert([bloodBankData])
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error creating blood bank:", error);
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getAllBloodBanks(): Promise<BloodBank[]> {
+  const { data, error } = await supabase
+    .from("blood_banks")
+    .select("*")
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching blood banks:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getBloodInventory(bloodBankId: string): Promise<BloodInventory[]> {
+  const { data, error } = await supabase
+    .from("blood_inventory")
+    .select("*")
+    .eq("blood_bank_id", bloodBankId)
+    .order("blood_type", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching blood inventory:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateBloodInventory(
+  bloodBankId: string,
+  bloodType: string,
+  unitsAvailable: number
+): Promise<void> {
+  const { error } = await supabase
+    .from("blood_inventory")
+    .upsert({
+      blood_bank_id: bloodBankId,
+      blood_type: bloodType,
+      units_available: unitsAvailable,
+      last_updated: new Date().toISOString(),
+    }, {
+      onConflict: "blood_bank_id,blood_type"
+    });
+
+  if (error) {
+    console.error("Error updating blood inventory:", error);
+    throw new Error(error.message);
+  }
+}
+
+export async function createEmergencyRequest(emergencyData: EmergencyRequestFormData): Promise<EmergencyRequest | null> {
+  const { data, error } = await supabase
+    .from("emergency_requests")
+    .insert([emergencyData])
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error creating emergency request:", error);
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function getAllEmergencyRequests(): Promise<EmergencyRequest[]> {
+  const { data, error } = await supabase
+    .from("emergency_requests")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching emergency requests:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getActiveEmergencyRequests(): Promise<EmergencyRequest[]> {
+  const { data, error } = await supabase
+    .from("emergency_requests")
+    .select("*")
+    .eq("status", "active")
+    .order("priority_level", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching active emergency requests:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateEmergencyRequestStatus(
+  requestId: string,
+  status: 'active' | 'resolved' | 'expired'
+): Promise<void> {
+  const updateData: { status: string; resolved_at?: string } = { status };
+  if (status === 'resolved') {
+    updateData.resolved_at = new Date().toISOString();
+  }
+
+  const { error } = await supabase
+    .from("emergency_requests")
+    .update(updateData)
+    .eq("id", requestId);
+
+  if (error) {
+    console.error("Error updating emergency request status:", error);
+    throw new Error(error.message);
+  }
+}
+
+export async function sendOTPVerification(donorId: string, phoneNumber: string): Promise<string> {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  
+  const { error } = await supabase
+    .from("donor_verifications")
+    .insert([{
+      donor_id: donorId,
+      verification_type: 'otp',
+      verification_data: otp,
+      is_verified: false,
+    }]);
+
+  if (error) {
+    console.error("Error creating OTP verification:", error);
+    throw new Error(error.message);
+  }
+
+  await logSmsAlert({
+    recipient_type: 'donor',
+    recipient_id: donorId,
+    phone_number: phoneNumber,
+    message: `Your Blood Bridge verification code is: ${otp}`,
+    alert_type: 'verification',
+  });
+
+  return otp;
+}
+
+export async function verifyOTP(donorId: string, otp: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("donor_verifications")
+    .select("*")
+    .eq("donor_id", donorId)
+    .eq("verification_type", "otp")
+    .eq("verification_data", otp)
+    .eq("is_verified", false)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return false;
+  }
+
+  const createdAt = new Date(data.created_at);
+  const now = new Date();
+  const diffMinutes = (now.getTime() - createdAt.getTime()) / (1000 * 60);
+
+  if (diffMinutes > 10) {
+    return false;
+  }
+
+  const { error: updateError } = await supabase
+    .from("donor_verifications")
+    .update({
+      is_verified: true,
+      verified_at: new Date().toISOString(),
+    })
+    .eq("id", data.id);
+
+  if (updateError) {
+    console.error("Error updating verification status:", error);
+    return false;
+  }
+
+  await supabase
+    .from("donors")
+    .update({ is_verified: true })
+    .eq("id", donorId);
+
+  return true;
+}
+
+export async function logSmsAlert(alertData: Omit<SmsAlert, 'id' | 'status' | 'sent_at' | 'created_at'>): Promise<void> {
+  const { error } = await supabase
+    .from("sms_alerts_log")
+    .insert([alertData]);
+
+  if (error) {
+    console.error("Error logging SMS alert:", error);
+  }
+}
+
+export async function findNearbyDonors(
+  latitude: number,
+  longitude: number,
+  radiusKm: number = 50,
+  bloodType?: string
+): Promise<NearbyDonor[]> {
+  const { data, error } = await supabase
+    .rpc("find_nearby_donors", {
+      search_lat: latitude,
+      search_lon: longitude,
+      radius_km: radiusKm,
+      required_blood_type: bloodType || null,
+    });
+
+  if (error) {
+    console.error("Error finding nearby donors:", error);
+    return [];
+  }
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function updateDonorLocation(donorId: string, latitude: number, longitude: number): Promise<void> {
+  const { error } = await supabase
+    .from("donors")
+    .update({
+      latitude,
+      longitude,
+      last_location_update: new Date().toISOString(),
+    })
+    .eq("id", donorId);
+
+  if (error) {
+    console.error("Error updating donor location:", error);
+    throw new Error(error.message);
+  }
+}
+
+export async function sendEmergencyAlerts(
+  emergencyRequestId: string,
+  patientRequest: PatientRequest,
+  nearbyDonors: NearbyDonor[]
+): Promise<void> {
+  const alertPromises = nearbyDonors.map((donor) =>
+    logSmsAlert({
+      recipient_type: 'donor',
+      recipient_id: donor.donor_id,
+      phone_number: donor.contact_number,
+      message: `EMERGENCY: ${patientRequest.blood_type_needed} blood needed urgently at ${patientRequest.hospital_location}. You are ${donor.distance_km.toFixed(1)}km away. Contact: ${patientRequest.contact_info}`,
+      alert_type: 'emergency',
+    })
+  );
+
+  await Promise.all(alertPromises);
+}
+
