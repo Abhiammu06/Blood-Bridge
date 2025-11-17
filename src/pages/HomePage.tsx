@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Heart, Droplet, Users, Activity } from "lucide-react";
+import { Heart, Droplet, Users, Activity, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getStatistics } from "@/db/api";
 
@@ -48,6 +48,12 @@ export default function HomePage() {
                 <Link to="/request-blood">
                   <Heart className="mr-2 h-5 w-5" />
                   Find a Donor
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="text-lg bg-primary-foreground text-primary hover:bg-primary-foreground/90">
+                <Link to="/blood-availability">
+                  <Search className="mr-2 h-5 w-5" />
+                  Check Availability
                 </Link>
               </Button>
             </div>
@@ -100,7 +106,7 @@ export default function HomePage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 xl:gap-12 mb-16">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 xl:gap-12 mb-16">
           <Card className="border-2 hover:shadow-lg transition-shadow">
             <CardContent className="p-8">
               <div className="flex items-center gap-3 mb-4">
@@ -126,6 +132,35 @@ export default function HomePage() {
               </ul>
               <Button asChild className="w-full" size="lg">
                 <Link to="/register-donor">Register Now</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-2 hover:shadow-lg transition-shadow">
+            <CardContent className="p-8">
+              <div className="flex items-center gap-3 mb-4">
+                <Search className="w-8 h-8 text-primary" />
+                <h2 className="text-2xl font-bold">Check Availability</h2>
+              </div>
+              <p className="text-muted-foreground mb-6">
+                Search for available blood donors by location before submitting a formal request.
+              </p>
+              <ul className="space-y-2 mb-6">
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-1">•</span>
+                  <span>View available blood types by location</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-1">•</span>
+                  <span>See donor counts in your area</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-1">•</span>
+                  <span>Access donor contact information</span>
+                </li>
+              </ul>
+              <Button asChild className="w-full" size="lg">
+                <Link to="/blood-availability">Check Now</Link>
               </Button>
             </CardContent>
           </Card>

@@ -3,6 +3,7 @@ import DonorRegistrationPage from './pages/DonorRegistrationPage';
 import PatientRequestPage from './pages/PatientRequestPage';
 import MatchingResultsPage from './pages/MatchingResultsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import BloodAvailabilityPage from './pages/BloodAvailabilityPage';
 import type { ReactNode } from 'react';
 
 interface RouteConfig {
@@ -29,6 +30,12 @@ const routes: RouteConfig[] = [
     name: 'Request Blood',
     path: '/request-blood',
     element: <PatientRequestPage />,
+    visible: false
+  },
+  {
+    name: 'Blood Availability',
+    path: '/blood-availability',
+    element: <BloodAvailabilityPage />,
     visible: false
   },
   {

@@ -157,3 +157,64 @@ export async function getStatistics(): Promise<{ totalDonors: number; totalReque
     activeRequests: activeRequestsResult.count || 0,
   };
 }
+
+export interface BloodAvailability {
+  blood_type: string;
+  available_donors: number;
+  locations: string[];
+  donors: Donor[];
+}
+
+export async function getBloodAvailabilityByLocation(searchLocation?: string): Promise<BloodAvailability[]> {
+  const { data: allDonors, error } = await supabase
+    .from("donors")
+    .select("*")
+    .eq("availability_status", true)
+    .order("blood_type", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching blood availability:", error);
+    return [];
+  }
+
+  if (!Array.isArray(allDonors)) {
+    return [];
+  }
+
+  let filteredDonors = allDonors;
+
+  if (searchLocation) {
+    const searchLower = searchLocation.toLowerCase();
+    filteredDonors = allDonors.filter((donor) =>
+      donor.location.toLowerCase().includes(searchLower)
+    );
+  }
+
+  const bloodTypeMap = new Map<string, { donors: Donor[]; locations: Set<string> }>();
+
+  for (const donor of filteredDonors) {
+    if (!bloodTypeMap.has(donor.blood_type)) {
+      bloodTypeMap.set(donor.blood_type, { donors: [], locations: new Set() });
+    }
+    const entry = bloodTypeMap.get(donor.blood_type);
+    if (entry) {
+      entry.donors.push(donor);
+      entry.locations.add(donor.location);
+    }
+  }
+
+  const availability: BloodAvailability[] = [];
+  const bloodTypes = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
+
+  for (const bloodType of bloodTypes) {
+    const entry = bloodTypeMap.get(bloodType);
+    availability.push({
+      blood_type: bloodType,
+      available_donors: entry?.donors.length || 0,
+      locations: entry ? Array.from(entry.locations) : [],
+      donors: entry?.donors || [],
+    });
+  }
+
+  return availability;
+}
