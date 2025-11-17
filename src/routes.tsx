@@ -4,6 +4,8 @@ import PatientRequestPage from './pages/PatientRequestPage';
 import MatchingResultsPage from './pages/MatchingResultsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import BloodAvailabilityPage from './pages/BloodAvailabilityPage';
+import EmergencyDashboard from './pages/EmergencyDashboard';
+import HospitalManagement from './pages/HospitalManagement';
 import Login from './pages/Login';
 import type { ReactNode } from 'react';
 
@@ -55,6 +57,18 @@ const routes: RouteConfig[] = [
     name: 'Admin Dashboard',
     path: '/admin',
     element: <AdminDashboardPage />,
+    visible: false
+  },
+  {
+    name: 'Emergency Dashboard',
+    path: '/emergency',
+    element: <EmergencyDashboard />,
+    visible: false
+  },
+  {
+    name: 'Hospital Management',
+    path: '/hospitals',
+    element: <HospitalManagement />,
     visible: false
   }
 ];

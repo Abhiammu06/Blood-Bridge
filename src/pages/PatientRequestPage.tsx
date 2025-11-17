@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { createPatientRequest, getCurrentUserLocation } from "@/db/api";
+import { createPatientRequest, getCurrentUserLocation, getAllHospitals, createEmergencyRequest, findNearbyDonors, sendEmergencyAlerts } from "@/db/api";
 import { ArrowLeft, Heart, MapPin, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import type { Hospital } from "@/types/types";
 
 export default function PatientRequestPage() {
   const navigate = useNavigate();
@@ -19,21 +20,34 @@ export default function PatientRequestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [gpsCoordinates, setGpsCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
 
   const [formData, setFormData] = useState({
     patient_name: "",
     contact_info: "",
     blood_type_needed: "",
     urgency_level: "",
+    hospital_id: "",
     hospital_location: "",
     units_needed: "",
     additional_notes: "",
     is_emergency: false,
+    time_window_minutes: "60",
   });
 
   useEffect(() => {
     captureGPSLocation();
+    loadHospitals();
   }, []);
+
+  const loadHospitals = async () => {
+    try {
+      const data = await getAllHospitals();
+      setHospitals(data);
+    } catch (error) {
+      console.error("Error loading hospitals:", error);
+    }
+  };
 
   const captureGPSLocation = async () => {
     setGpsStatus('loading');
@@ -82,6 +96,18 @@ export default function PatientRequestPage() {
       return;
     }
 
+    if (formData.is_emergency) {
+      const timeWindow = Number.parseInt(formData.time_window_minutes);
+      if (Number.isNaN(timeWindow) || timeWindow < 15 || timeWindow > 360) {
+        toast({
+          title: "Invalid Time Window",
+          description: "Time window must be between 15 and 360 minutes.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -90,7 +116,41 @@ export default function PatientRequestPage() {
         units_needed: units,
         latitude: gpsCoordinates?.latitude,
         longitude: gpsCoordinates?.longitude,
+        hospital_id: formData.hospital_id || undefined,
       });
+
+      if (formData.is_emergency && request?.id) {
+        try {
+          const priorityLevel = formData.urgency_level === 'critical' ? 'critical' : 
+                               formData.urgency_level === 'urgent' ? 'urgent' : 'high';
+          
+          const emergency = await createEmergencyRequest({
+            patient_request_id: request.id,
+            hospital_id: formData.hospital_id || undefined,
+            priority_level: priorityLevel,
+            time_window_minutes: Number.parseInt(formData.time_window_minutes),
+          });
+
+          if (gpsCoordinates && emergency?.id) {
+            const nearbyDonors = await findNearbyDonors(
+              gpsCoordinates.latitude,
+              gpsCoordinates.longitude,
+              50,
+              formData.blood_type_needed
+            );
+
+            if (nearbyDonors.length > 0) {
+              await sendEmergencyAlerts(emergency.id, request, nearbyDonors);
+              toast({
+                title: "Emergency Alert Sent",
+                description: `${nearbyDonors.length} nearby donors have been notified!`,
+              });
+            }
+          }
+        } catch (emergencyError) {
+          console.error("Error creating emergency request:", emergencyError);
+        }
+      }
 
       toast({
         title: "Request Submitted",
@@ -237,6 +297,23 @@ export default function PatientRequestPage() {
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <div className="space-y-2">
+                  <Label htmlFor="hospital_id">Select Hospital (Optional)</Label>
+                  <Select value={formData.hospital_id} onValueChange={(value) => setFormData({ ...formData, hospital_id: value })}>
+                    <SelectTrigger id="hospital_id">
+                      <SelectValue placeholder="Choose a hospital" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No specific hospital</SelectItem>
+                      {hospitals.map((hospital) => (
+                        <SelectItem key={hospital.id} value={hospital.id}>
+                          {hospital.name} - {hospital.city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="hospital_location">Hospital/Location *</Label>
                   <Input
                     id="hospital_location"
@@ -246,7 +323,9 @@ export default function PatientRequestPage() {
                     required
                   />
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="units_needed">Units Needed *</Label>
                   <Input
@@ -273,20 +352,41 @@ export default function PatientRequestPage() {
                 />
               </div>
 
-              <div className="flex items-center space-x-2 p-4 border-2 border-orange-500/50 bg-orange-500/5 rounded-lg">
-                <Checkbox
-                  id="is_emergency"
-                  checked={formData.is_emergency}
-                  onCheckedChange={(checked) => setFormData({ ...formData, is_emergency: checked as boolean })}
-                />
-                <div className="flex-1">
-                  <Label htmlFor="is_emergency" className="text-base font-semibold cursor-pointer">
-                    🚨 This is an emergency request
-                  </Label>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Emergency requests will notify nearby donors immediately via SMS alerts
-                  </p>
+              <div className="space-y-4 p-4 border-2 border-orange-500/50 bg-orange-500/5 rounded-lg">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="is_emergency"
+                    checked={formData.is_emergency}
+                    onCheckedChange={(checked) => setFormData({ ...formData, is_emergency: checked as boolean })}
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="is_emergency" className="text-base font-semibold cursor-pointer">
+                      🚨 This is an emergency request
+                    </Label>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Emergency requests will notify nearby donors immediately via SMS alerts
+                    </p>
+                  </div>
                 </div>
+
+                {formData.is_emergency && (
+                  <div className="space-y-2 pl-6">
+                    <Label htmlFor="time_window_minutes">Time Window (minutes) *</Label>
+                    <Input
+                      id="time_window_minutes"
+                      type="number"
+                      min="15"
+                      max="360"
+                      value={formData.time_window_minutes}
+                      onChange={(e) => setFormData({ ...formData, time_window_minutes: e.target.value })}
+                      placeholder="60"
+                      required={formData.is_emergency}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      How much time is available to find a donor? (15-360 minutes)
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-4">

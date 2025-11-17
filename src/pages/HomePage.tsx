@@ -225,6 +225,35 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
+          <Card className="border-2 hover:shadow-lg transition-shadow bg-red-500/5 border-red-500/50">
+            <CardContent className="p-8">
+              <div className="flex items-center gap-3 mb-4">
+                <Activity className="w-8 h-8 text-red-500" />
+                <h2 className="text-2xl font-bold">Emergency Dashboard</h2>
+              </div>
+              <p className="text-muted-foreground mb-6">
+                Monitor time-critical blood requests that require immediate attention and action.
+              </p>
+              <ul className="space-y-2 mb-6">
+                <li className="flex items-start gap-2">
+                  <span className="text-red-500 mt-1">•</span>
+                  <span>Real-time emergency request tracking</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-red-500 mt-1">•</span>
+                  <span>Time window countdown for critical cases</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-red-500 mt-1">•</span>
+                  <span>Hospital and patient connection management</span>
+                </li>
+              </ul>
+              <Button asChild className="w-full bg-red-500 hover:bg-red-600" size="lg">
+                <Link to="/emergency">View Emergencies</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card className="border-2 hover:shadow-lg transition-shadow">
             <CardContent className="p-8">
               <div className="flex items-center gap-3 mb-4">
@@ -260,9 +289,14 @@ export default function HomePage() {
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
             Blood Bridge is dedicated to connecting blood donors with patients in need, making the process of finding compatible blood donors quick, efficient, and accessible to everyone. Every donation saves lives.
           </p>
-          <Button asChild variant="outline" size="lg">
-            <Link to="/admin">View Admin Dashboard</Link>
-          </Button>
+          <div className="flex gap-4 justify-center">
+            <Button asChild variant="outline" size="lg">
+              <Link to="/admin">View Admin Dashboard</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/hospitals">Manage Hospitals</Link>
+            </Button>
+          </div>
         </div>
       </div>
     </div>
